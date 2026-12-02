@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El Paso Dust Map</title>
+  <meta name="description" content="See when dust is highest over El Paso, Texas, check the current air quality, and decide what to do on a dusty day.">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#activity">Skip to the activity</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <h1>El Paso Dust Map</h1>
+      <p>When is the air over El Paso the dustiest, and what should you do on a dusty day? Use the map, then do the three steps. It takes about 2 minutes.</p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="panel map-panel" aria-labelledby="map-heading">
+      <h2 id="map-heading">Dust near the ground, month by month</h2>
+      <p class="intro">Darker orange and brown mean more dust in the air. Each picture is the average for one month, from a NASA computer model.</p>
+
+      <div class="month-row">
+        <output id="month-label" class="month-label" for="month-slider" aria-live="polite">January 2025</output>
+        <div id="view-toggle" class="view-toggle" role="group" aria-label="Map or globe view" hidden>
+          <button type="button" id="view-map" aria-pressed="true">Map</button>
+          <button type="button" id="view-globe" aria-pressed="false">Globe</button>
+        </div>
+      </div>
+
+      <div class="map-frame">
+        <div id="map" role="region" aria-label="Map of dust over the southwest United States and northern Mexico"></div>
+        <div id="globe" hidden></div>
+      </div>
+      <p id="map-status" class="status" role="status"></p>
+
+      <div class="controls">
+        <div class="slider-row">
+          <label for="month-slider" class="visually-hidden">Month</label>
+          <input type="range" id="month-slider" min="0" max="141" step="1" value="120">
+          <div class="slider-ends" aria-hidden="true"><span id="slider-start">Jan 2015</span><span id="slider-end">Oct 2026</span></div>
+        </div>
+        <div class="button-row">
+          <button type="button" id="prev-month" aria-label="Previous month">&#9664; Previous</button>
+          <button type="button" id="play">Play this year</button>
+          <button type="button" id="next-month" aria-label="Next month">Next &#9654;</button>
+        </div>
+      </div>
+      <p id="map-hint" class="hint" role="status"></p>
+
+      <div class="legend" role="img" aria-label="Color legend. Pale yellow is 0 and dark brown is 90 or more micrograms of dust per cubic meter of air.">
+        <p class="legend-title">Dust near the ground, monthly average, in micrograms per cubic meter of air (&micro;g/m&sup3;)</p>
+        <div class="legend-bar"></div>
+        <div class="legend-ticks" aria-hidden="true">
+          <span>0</span><span>15</span><span>30</span><span>45</span><span>60</span><span>75</span><span>90+</span>
+        </div>
+        <p class="legend-note">NASA publishes this layer in kg/m&sup3;. 90 &micro;g/m&sup3; is 9.0 &times; 10<sup>-8</sup> kg/m&sup3;.</p>
+      </div>
+    </section>
+
+    <section id="activity" class="panel activity" aria-labelledby="activity-heading">
+      <h2 id="activity-heading">Your turn: three steps</h2>
+
+      <section id="step1" class="step" aria-labelledby="step1-heading">
+        <h3 id="step1-heading"><span class="step-number">Step 1</span> Predict</h3>
+        <p class="question" id="q1">Which month has the most dust over El Paso?</p>
+        <div id="guess-buttons" class="month-grid" role="group" aria-labelledby="q1"></div>
+        <p id="guess-result" class="result" role="status"></p>
+      </section>
+
+      <section id="step2" class="step" aria-labelledby="step2-heading">
+        <h3 id="step2-heading"><span class="step-number">Step 2</span> Interpret</h3>
+        <p id="step2-locked" class="locked-note">Finish Step 1 first.</p>
+        <div id="step2-body" hidden>
+          <p class="question">Step through the months and watch the color over El Paso.</p>
+          <p>Use the slider, the Previous and Next buttons, or Play. After 6 months, a chart of our team's data shows here.</p>
+          <p><a class="jump" href="#map-heading">Go to the map</a></p>
+          <p id="viewed-count" class="result" role="status">Months viewed: 0 of 6</p>
+          <div id="chart-area" hidden>
+            <h4>Dusty days per month at El Paso International Airport, 2015 to 2025 combined</h4>
+            <ol id="chart" class="chart"></ol>
+            <p id="chart-result" class="result"></p>
+            <p id="chart-compare"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="step3" class="step" aria-labelledby="step3-heading">
+        <h3 id="step3-heading"><span class="step-number">Step 3</span> Decide</h3>
+        <p id="step3-locked" class="locked-note">Finish Step 2 first.</p>
+        <div id="step3-body" hidden>
+          <p class="question" id="q3">It is a March dust day. The AQI is 160 and you have asthma. What do you do?</p>
+          <div id="decide-buttons" class="choice-list" role="group" aria-labelledby="q3">
+            <button type="button" data-choice="run" aria-pressed="false">Go for a run outside</button>
+            <button type="button" data-choice="mask" aria-pressed="false">Wear a mask and keep it short</button>
+            <button type="button" data-choice="inside" aria-pressed="false">Stay inside with windows shut</button>
+          </div>
+          <p id="decide-feedback" class="feedback" role="status"></p>
+          <div id="takeaway" class="takeaway" hidden>
+            <p><strong>Remember:</strong> dust season in El Paso runs from about February to July. Dusty days are linked to more breathing problems. Check the AQI and protect your lungs.</p>
+            <p><a href="https://www.airnow.gov/" target="_blank" rel="noopener">Check today's AQI at AirNow.gov</a></p>
+          </div>
+        </div>
+      </section>
+
+      <button type="button" id="restart" class="secondary">Start over</button>
+    </section>
+
+    <section id="aqi-card" class="panel aqi-card" aria-labelledby="aqi-heading" hidden>
+      <h2 id="aqi-heading">Air quality in El Paso right now</h2>
+      <div class="aqi-main">
+        <div id="aqi-badge" class="aqi-badge">
+          <span class="aqi-badge-label">US AQI</span>
+          <span id="aqi-value" class="aqi-value"></span>
+        </div>
+        <div>
+          <p id="aqi-category" class="aqi-category"></p>
+          <p id="aqi-meaning" class="aqi-meaning"></p>
+        </div>
+      </div>
+      <p id="aqi-details" class="aqi-details"></p>
+      <p class="aqi-note">This number is a model estimate from Open-Meteo, not a reading from a monitor. For official readings, go to <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow.gov</a>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <section aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Sources</h2>
+        <ul>
+          <li>Dust layer: <a href="https://nasa-gibs.github.io/gibs-api-docs/">NASA GIBS</a>, layer &ldquo;Dust Surface Mass Concentration (Monthly, MERRA-2)&rdquo;. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</li>
+          <li>State lines, country borders and coastlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public domain.</li>
+          <li>Live AQI: <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a>, data from the Copernicus Atmosphere Monitoring Service (CAMS).</li>
+          <li>Bar chart: <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet ASOS data</a> for El Paso International Airport, 2015 to 2025, counted by our team.</li>
+          <li><a href="https://www.airnow.gov/aqi/aqi-basics/">AirNow, AQI Basics</a> (AQI colors and meanings).</li>
+          <li><a href="https://www.lung.org/clean-air/emergencies-and-natural-disasters/dust-storms">American Lung Association, Dust Storms</a>.</li>
+          <li>Grineski et al. 2011, Environmental Research, <a href="https://doi.org/10.1016/j.envres.2011.06.007">https://doi.org/10.1016/j.envres.2011.06.007</a></li>
+          <li>Herrera-Molina et al. 2021, Atmosphere, <a href="https://doi.org/10.3390/atmos12111413">https://doi.org/10.3390/atmos12111413</a></li>
+        </ul>
+      </section>
+      <section aria-labelledby="limits-heading">
+        <h2 id="limits-heading">Limitations</h2>
+        <ul>
+          <li>The dust layer is a computer model's monthly estimate, not a direct measurement.</li>
+          <li>The bar chart comes from one airport weather station.</li>
+          <li>Studies show a link between dust and breathing problems, not proof of cause.</li>
+        </ul>
+        <h2>About</h2>
+        <p>Made by Angela Villarreal, Jester Moya, Jonathan Kim and Valentina Medina for SCI 1301 Border Science, The University of Texas at El Paso.</p>
+        <p>This site collects no personal data. It has no cookies, no analytics and no login. Your answers stay on this page and are erased when you reload. Your browser loads the map pictures from NASA and the AQI number from Open-Meteo.</p>
+        <p>The map is built with <a href="https://leafletjs.com/">Leaflet</a>, an open-source library.</p>
+      </section>
+    </div>
+  </footer>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="data/borders.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
