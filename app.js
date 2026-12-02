@@ -3,8 +3,9 @@
  * SCI 1301 Border Science capstone, UTEP.
  *
  * The way the NASA GIBS layer is wired into Leaflet (tile URL template, layer
- * options and the 1px tile-gap workaround at the bottom of this file) follows
- * the Leaflet examples in NASA's GIBS Web Examples:
+ * options and the 1px tile-gap workaround at the bottom of this file) and into
+ * Cesium (imagery provider and viewer options) follows the Leaflet and Cesium
+ * examples in NASA's GIBS Web Examples:
  * https://github.com/nasa-gibs/gibs-web-examples
  * Copyright 2013 - 2026 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
@@ -81,9 +82,9 @@
     { name: 'Las Cruces', at: [32.32, -106.76], minZoom: 7 }
   ];
   var STATES = [
-    { name: 'Texas', at: [31.0, -99.3], minZoom: 3 },
-    { name: 'New Mexico', at: [34.2, -105.9], minZoom: 3 },
-    { name: 'Arizona', at: [35.2, -111.7], minZoom: 3 },
+    { name: 'Texas', at: [31.0, -98.9], minZoom: 3 },
+    { name: 'New Mexico', at: [34.0, -105.9], minZoom: 3 },
+    { name: 'Arizona', at: [35.5, -111.7], minZoom: 3 },
     { name: 'Chihuahua', at: [27.3, -106.9], minZoom: 3 },
     { name: 'Sonora', at: [29.9, -111.2], minZoom: 5 },
     { name: 'Coahuila', at: [28.0, -101.9], minZoom: 5 }
@@ -287,6 +288,8 @@
   // ---------------------------------------------------------------------
   // Live AQI for El Paso. If the request fails, the card stays hidden.
   // ---------------------------------------------------------------------
+  var liveAqi = null;
+
   function aqiLevel(aqi) {
     for (var i = 0; i < AQI_LEVELS.length; i++) {
       if (aqi <= AQI_LEVELS[i].max) { return AQI_LEVELS[i]; }
@@ -323,6 +326,9 @@
     if (time) { details.push('Time: ' + time + ', El Paso time'); }
     $('aqi-details').textContent = details.join('. ') + (details.length ? '.' : '');
     $('aqi-card').hidden = false;
+
+    liveAqi = { value: aqi, color: level.color };
+    updateGlobeMarker();
 
     var summary = 'El Paso. Current US AQI ' + aqi + ', ' + level.name;
     elPasoMarker.setIcon(elPasoIcon(
@@ -489,6 +495,216 @@
     setMonth(START_INDEX, false);
     $('activity-heading').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
   });
+
+  // ---------------------------------------------------------------------
+  // Globe view (CesiumJS). The library is loaded only when "Globe" is pressed.
+  // No Cesium ion token or account is used: the only imagery is the NASA GIBS
+  // dust layer, wired in the way NASA's GIBS Web Examples do it for Cesium.
+  // ---------------------------------------------------------------------
+  var CESIUM_BASE = 'https://cesium.com/downloads/cesiumjs/releases/1.136/Build/Cesium/';
+  var globeEl = $('globe');
+  var viewMapButton = $('view-map');
+  var viewGlobeButton = $('view-globe');
+  var cesiumLoading = null;
+  var viewer = null;
+  var globeLayers = [];
+  var globeMarker = null;
+  var globeIndex = -1;
+  var currentView = 'map';
+
+  function loadCesium() {
+    if (cesiumLoading) { return cesiumLoading; }
+    cesiumLoading = new Promise(function (resolve, reject) {
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = CESIUM_BASE + 'Widgets/widgets.css';
+      document.head.appendChild(css);
+      var script = document.createElement('script');
+      script.src = CESIUM_BASE + 'Cesium.js';
+      script.onload = function () {
+        if (window.Cesium) { resolve(); } else { reject(new Error('Cesium did not start')); }
+      };
+      script.onerror = function () {
+        cesiumLoading = null;
+        reject(new Error('Cesium did not load'));
+      };
+      document.head.appendChild(script);
+    });
+    return cesiumLoading;
+  }
+
+  function createGlobe() {
+    var Cesium = window.Cesium;
+    viewer = new Cesium.Viewer('globe', {
+      baseLayer: false, // The dust layer is the only imagery
+      baseLayerPicker: false,
+      geocoder: false, // Cesium ion account needed for geocoder
+      animation: false,
+      timeline: false,
+      homeButton: false,
+      sceneModePicker: false,
+      navigationHelpButton: false,
+      fullscreenButton: false,
+      infoBox: false,
+      selectionIndicator: false,
+      skyBox: false,
+      requestRenderMode: true,
+      maximumRenderTimeChange: Infinity
+    });
+    var scene = viewer.scene;
+    scene.globe.baseColor = Cesium.Color.fromCssColorString('#fff7bc');
+    scene.backgroundColor = Cesium.Color.fromCssColorString('#1f1b16');
+    scene.screenSpaceCameraController.minimumZoomDistance = 800000;
+    scene.screenSpaceCameraController.maximumZoomDistance = 25000000;
+    if (reducedMotion) {
+      scene.screenSpaceCameraController.inertiaSpin = 0;
+      scene.screenSpaceCameraController.inertiaTranslate = 0;
+      scene.screenSpaceCameraController.inertiaZoom = 0;
+    }
+    // Start height depends on the width of the globe, so Texas, New Mexico, Arizona
+    // and Chihuahua fit on a phone and on a laptop.
+    var startHeight = Math.max(2500000, Math.min(6500000, globeEl.clientWidth * 8100));
+    viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(EL_PASO[1], EL_PASO[0], startHeight) });
+
+    // When the newest month has finished loading, remove the older ones under it.
+    scene.globe.tileLoadProgressEvent.addEventListener(function (queueLength) {
+      if (queueLength === 0) {
+        while (globeLayers.length > 1) { viewer.imageryLayers.remove(globeLayers.shift(), true); }
+      }
+    });
+
+    // State lines, country borders and coastlines
+    function addLines(lines, cssColor, width) {
+      var color = Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.fromCssColorString(cssColor));
+      var instances = lines.map(function (line) {
+        var degrees = [];
+        line.forEach(function (point) { degrees.push(point[1], point[0]); });
+        return new Cesium.GeometryInstance({
+          geometry: new Cesium.PolylineGeometry({
+            positions: Cesium.Cartesian3.fromDegreesArray(degrees),
+            width: width,
+            arcType: Cesium.ArcType.RHUMB,
+            vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT
+          }),
+          attributes: { color: color }
+        });
+      });
+      scene.primitives.add(new Cesium.Primitive({
+        geometryInstances: instances,
+        appearance: new Cesium.PolylineColorAppearance({ translucent: false })
+      }));
+    }
+    addLines(borders.coast, '#3a322a', 1);
+    addLines(borders.states, '#3a322a', 1);
+    addLines(borders.countries, '#1f1b16', 3);
+
+    // Labels. State names show at the start. City names show after zooming in,
+    // so they do not overlap.
+    var stateRange = new Cesium.DistanceDisplayCondition(0, startHeight * 2.2);
+    var cityRange = new Cesium.DistanceDisplayCondition(0, startHeight * 0.7);
+    function addLabel(name, at, font, point, range) {
+      if (point) { point.distanceDisplayCondition = range; }
+      return viewer.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(at[1], at[0]),
+        point: point,
+        label: {
+          text: name,
+          font: font,
+          fillColor: Cesium.Color.fromCssColorString('#1f1b16'),
+          outlineColor: Cesium.Color.WHITE,
+          outlineWidth: 4,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          horizontalOrigin: point ? Cesium.HorizontalOrigin.LEFT : Cesium.HorizontalOrigin.CENTER,
+          pixelOffset: new Cesium.Cartesian2(point ? 10 : 0, 0),
+          distanceDisplayCondition: range
+        }
+      });
+    }
+    STATES.forEach(function (s) {
+      addLabel(s.name.toUpperCase(), s.at, '700 12px sans-serif', null, s.minZoom <= 3 ? stateRange : cityRange);
+    });
+    CITIES.forEach(function (c) {
+      if (c.minZoom > 5) { return; }
+      addLabel(c.name, c.at, '600 13px sans-serif', {
+        pixelSize: 6, color: Cesium.Color.fromCssColorString('#1f1b16'), outlineColor: Cesium.Color.WHITE, outlineWidth: 1
+      }, cityRange);
+    });
+    // El Paso: a ring on the city and a label under it.
+    globeMarker = viewer.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(EL_PASO[1], EL_PASO[0]),
+      point: { pixelSize: 16, color: Cesium.Color.WHITE, outlineColor: Cesium.Color.fromCssColorString('#1f1b16'), outlineWidth: 3 },
+      label: {
+        text: 'El Paso',
+        font: '800 15px sans-serif',
+        fillColor: Cesium.Color.fromCssColorString('#1f1b16'),
+        showBackground: true,
+        backgroundColor: Cesium.Color.WHITE.withAlpha(0.9),
+        backgroundPadding: new Cesium.Cartesian2(6, 4),
+        verticalOrigin: Cesium.VerticalOrigin.TOP,
+        pixelOffset: new Cesium.Cartesian2(0, 13)
+      }
+    });
+    updateGlobeMarker();
+  }
+
+  function updateGlobeMarker() {
+    if (!globeMarker || !liveAqi) { return; }
+    globeMarker.label.text = 'El Paso: AQI ' + liveAqi.value;
+    globeMarker.point.color = window.Cesium.Color.fromCssColorString(liveAqi.color);
+    viewer.scene.requestRender();
+  }
+
+  function setGlobeMonth(index) {
+    if (!viewer || index === globeIndex) { return; }
+    globeIndex = index;
+    var Cesium = window.Cesium;
+    // Month of the imagery to display is appended to the imagery provider URL
+    var provider = new Cesium.WebMapTileServiceImageryProvider({
+      url: GIBS + 'wmts.cgi?TIME=' + monthDate(index),
+      layer: DUST_LAYER,
+      style: '',
+      format: 'image/png',
+      tileMatrixSetID: DUST_MATRIX,
+      maximumLevel: DUST_MAX_ZOOM,
+      tileWidth: 256,
+      tileHeight: 256,
+      tilingScheme: new Cesium.WebMercatorTilingScheme(),
+      credit: 'Dust: NASA ESDIS GIBS, MERRA-2. Borders: Natural Earth.'
+    });
+    globeLayers.push(viewer.imageryLayers.addImageryProvider(provider));
+    viewer.scene.requestRender();
+  }
+
+  function showView(next) {
+    if (next === currentView) { return; }
+    currentView = next;
+    viewMapButton.setAttribute('aria-pressed', next === 'map' ? 'true' : 'false');
+    viewGlobeButton.setAttribute('aria-pressed', next === 'globe' ? 'true' : 'false');
+    mapEl.hidden = next !== 'map';
+    globeEl.hidden = next !== 'globe';
+    if (next === 'map') {
+      map.invalidateSize();
+      return;
+    }
+    mapStatus.textContent = viewer ? '' : 'Loading the globe.';
+    loadCesium().then(function () {
+      if (!viewer) { createGlobe(); }
+      if (currentView === 'globe') { mapStatus.textContent = ''; }
+      setGlobeMonth(currentIndex);
+      viewer.resize();
+      viewer.scene.requestRender();
+    }).catch(function () {
+      showView('map');
+      mapStatus.textContent = 'The globe did not load. The flat map is shown.';
+    });
+  }
+
+  viewMapButton.addEventListener('click', function () { showView('map'); });
+  viewGlobeButton.addEventListener('click', function () { showView('globe'); });
+  monthListeners.push(function (index) {
+    if (currentView === 'globe') { setGlobeMonth(index); }
+  });
+  $('view-toggle').hidden = false;
 
   setMonth(START_INDEX, false);
 })();

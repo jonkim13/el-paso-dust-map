@@ -8,6 +8,7 @@ A visitor uses it for about 2 minutes on a laptop or phone:
 
 1. **Map.** NASA's monthly dust layer (MERRA-2) with a month slider, Previous and Next buttons and a Play button.
    State lines, the US-Mexico border, city labels and a color legend are drawn on top.
+   A **Map / Globe** switch shows the same layer and month on a 3D globe.
 2. **Live AQI.** The current US AQI for El Paso, colored by AQI category. If the request fails, the AQI card is hidden.
 3. **Three steps.** Predict the dustiest month, interpret the map and our airport data, and decide what to do on a dusty day.
 
@@ -23,7 +24,7 @@ It collects no personal data and uses no cookies, analytics or login.
 | --- | --- |
 | `index.html` | The page |
 | `style.css` | Styles |
-| `app.js` | Map, month timeline, live AQI and the three-step activity |
+| `app.js` | Map, globe, month timeline, live AQI and the three-step activity |
 | `data/borders.js` | State lines, country borders and coastlines, made from Natural Earth |
 | `vendor/leaflet/` | Leaflet 1.9.4 and its license |
 | `licenses/` | License text for code this project reuses |
@@ -81,6 +82,13 @@ https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/{layer}/default/{YYYY-MM-DD}/
 The slider runs from January 2015 to October 2026. When NASA adds newer months, change `LAST_YEAR` and
 `LAST_MONTH` near the top of `app.js`.
 
+## Globe view
+
+The globe uses [CesiumJS](https://cesium.com/platform/cesiumjs/) 1.136. The library is not stored in this project.
+The page loads it from `cesium.com` only when a visitor presses **Globe**, so the flat map stays fast.
+No Cesium ion token, key or account is used. The globe shows only the NASA GIBS dust layer and the border lines.
+If the library does not load, the page goes back to the flat map and says so.
+
 ## Data on the page
 
 - **Bar chart.** Dusty days per month at El Paso International Airport, 2015 to 2025 combined, January to December:
@@ -115,7 +123,8 @@ The slider runs from January 2015 to October 2026. When NASA adds newer months, 
 | What | Where in this project | License |
 | --- | --- | --- |
 | [Leaflet](https://leafletjs.com/) 1.9.4 | `vendor/leaflet/` | BSD 2-Clause. See `vendor/leaflet/LICENSE`. |
-| [NASA GIBS Web Examples](https://github.com/nasa-gibs/gibs-web-examples) | The GIBS tile layer setup and the 1px tile-gap workaround in `app.js` follow the Leaflet examples. Changed for this project: different layer, monthly dates, zoom limits. | Apache License 2.0. Copyright 2013 - 2026 United States Government as represented by the Administrator of the National Aeronautics and Space Administration. See `licenses/gibs-web-examples-LICENSE.txt`. |
+| [NASA GIBS Web Examples](https://github.com/nasa-gibs/gibs-web-examples) | The GIBS layer setup for Leaflet and for Cesium and the 1px tile-gap workaround in `app.js` follow the Leaflet and Cesium examples. Changed for this project: different layer, monthly dates, zoom limits. | Apache License 2.0. Copyright 2013 - 2026 United States Government as represented by the Administrator of the National Aeronautics and Space Administration. See `licenses/gibs-web-examples-LICENSE.txt`. |
+| [CesiumJS](https://github.com/CesiumGS/cesium) 1.136 | Loaded from `cesium.com` when the Globe view is opened. Not copied into this project. | Apache License 2.0 |
 | [Natural Earth](https://www.naturalearthdata.com/) vector data | `data/borders.js` (cut to North America and simplified) | Public domain |
 | NASA GIBS imagery | Loaded from NASA when the page is open | Free to use. NASA asks for the acknowledgement written under Sources. |
 | Open-Meteo air quality data | Loaded from Open-Meteo when the page is open | CC BY 4.0. Free for non-commercial use, no key needed. |
