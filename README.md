@@ -7,9 +7,13 @@ by Angela Villarreal, Jester Moya, Jonathan Kim and Valentina Medina.
 A visitor uses it for about 2 minutes on a laptop or phone:
 
 1. **Globe.** A dark 3D globe with moving wind lines and a dust overlay. The globe is
-   [earth.nullschool.net](https://earth.nullschool.net/), shown inside the page. Buttons open three 2025 dust storms,
-   one clear day and the newest data. A switch changes the color overlay between Dust and PM10.
+   [earth.nullschool.net](https://earth.nullschool.net/), shown inside the page. A timeline slider picks any day of 2025
+   (at 2100 UTC, mid-afternoon in El Paso). Three dust storm days and one clear day are marked on the slider.
+   The page opens on the newest data. "Start over" goes back to that view.
+   Every view uses the same zoom, close in on the El Paso region.
+   A switch above the timeline changes the color overlay between Dust and PM10. The globe can be dragged and zoomed.
 2. **Three steps.** Predict the dustiest month, interpret a storm on the globe, and decide what to do on a dusty day.
+   One step shows at a time. After an answer, the page shows the result and a "Next" button that opens the next step.
 3. **Live AQI.** The current US AQI for El Paso, colored by AQI category. If the request fails, the AQI card is hidden.
 
 Central message: dust season in El Paso runs from about February to July, and dusty days are linked to more
@@ -30,12 +34,14 @@ No nullschool code or imagery is copied into this project. The page only loads t
 
 - Removed the Leaflet flat map, the Cesium globe, the Map/Globe switch, the NASA GIBS month slider and the border data file.
   Their libraries, license files and README sections are gone too.
-- Added the nullschool globe with day buttons and a Dust / PM10 switch.
+- Added the nullschool globe with a 2025 timeline slider and a Dust / PM10 switch.
 - Dark page design. On a laptop the activity is beside the globe. On a phone the globe stays at the top of the
   screen and the activity scrolls under it.
 - Step 1 now shows the bar chart right after the guess. Step 2 is a question about the March 18, 2025 storm.
 - Step 3 feedback no longer has inhaler or medication advice.
-- Kept: the bar chart data, the live AQI card and the sources and limitations footer.
+- Kept: the bar chart data, the live AQI card and the sources footer.
+- Removed from the page: the Limitations and About sections of the footer and the note under the AQI number.
+  The limitations and the privacy notes are still in this README.
 
 ## Embedding check (2026-12-02)
 
@@ -48,38 +54,53 @@ If the team wants written permission, email that address.
 **Technical test.** The site sends no `X-Frame-Options` header and no `Content-Security-Policy: frame-ancestors` header.
 In the browser the globe loads inside the iframe, the wind animation runs, the globe can be dragged, and the console
 shows no errors. When it is inside a frame, nullschool adds its own "powered by Nullschool Technologies" label.
+This page cuts that label off (see "Views"). Nullschool is credited in the line under the globe and in the Sources list.
 
 **One limit found.** Changing only the part of the address after `#` does not update the embedded globe.
-The page makes a new iframe each time a button is pressed. Each view takes a few seconds to load.
+The page makes a new iframe each time the day or the overlay changes. Each view takes a few seconds to load.
+While the slider is moving, the page waits until it has been still for 0.6 seconds before it loads the globe.
 
 **Switch to turn embedding off.** At the top of `app.js`, set `EMBED_GLOBE` to `false`.
-The globe area then shows a short note, the day buttons open nullschool in a new tab,
-and the visitor is told to come back to this tab for the questions.
+The globe area then shows a short note with a link. The visitor picks a day, opens the globe in a new tab with
+that link, and is told to come back to this tab for the questions.
 
 ## Views
 
 Address format, checked in the browser:
 
 ```
-https://earth.nullschool.net/#YYYY/MM/DD/HHMMZ/particulates/surface/level/overlay=NAME/orthographic=-106.49,31.76,ZOOM/loc=-106.49,31.76
+https://earth.nullschool.net/#YYYY/MM/DD/HHMMZ/particulates/surface/level/overlay=NAME/orthographic=-106.49,31.76,ZOOM
 ```
 
 - `NAME` is `duexttau` for Dust (dust extinction, aerosol optical thickness) or `pm10` for PM10.
   Both names are the ones nullschool's menu puts in the address.
 - The word `current` in place of the date shows the newest data.
-- `ZOOM` is the radius of the globe in pixels. The page works it out from the size of the globe area.
-- `loc=` puts nullschool's green ring on El Paso.
+- `ZOOM` is the radius of the globe in pixels. The page works it out from the width of the globe area.
+  Every view uses the same rule, so the zoom does not change between "Right now" and a day on the timeline.
+- Every view starts with El Paso in the middle. The page draws its own "El Paso" label there.
+  The page cannot see inside the frame, so it cannot move the label when the visitor turns the globe.
+  When the visitor clicks or taps the globe, the label is swapped for a "Back to El Paso" button.
+  That button loads the starting view again, and the label comes back.
+- The bottom 176 pixels of the embedded page are cut off (`CROP_BOTTOM` in `app.js`). That strip holds nullschool's
+  "earth" menu button and the box with coordinates that nullschool shows when the globe is clicked.
+  The top 24 pixels are cut off too (`CROP_TOP`). That strip holds nullschool's "powered by Nullschool Technologies"
+  label. Nullschool has not given permission to hide it. To show it again, set `CROP_TOP` to `0`.
+  Because more is cut from the bottom than from the top, the latitude in the address is a few degrees south of
+  El Paso. This puts El Paso in the middle of the part that shows.
+- Adding `/loc=-106.49,31.76` to the address makes nullschool show its own ring and a box with coordinates,
+  wind and the overlay value at El Paso. The page does not use it. A click on the globe moves that ring,
+  so it cannot be used as a fixed El Paso marker.
 
-Values nullschool showed at El Paso (31.76 N, 106.49 W) when each view was checked:
+Values nullschool showed at El Paso (31.76 N, 106.49 W) for the days marked on the timeline:
 
-| Button | Time (UTC) | Dust (DUex) | PM10 | Wind |
+| Marked day | Time (UTC) | Dust (DUex) | PM10 | Wind |
 | --- | --- | --- | --- | --- |
 | Dust storm, March 18, 2025 | 2100Z | 0.0365 | 170 µg/m³ | from 270° at 68 km/h |
 | Dust storm, April 27, 2025 | 2100Z | 0.0310 | 80 µg/m³ | from 240° at 56 km/h |
 | Dust storm, March 4, 2025 | 2100Z | 0.0378 | 67 µg/m³ | from 280° at 40 km/h |
 | Clear day, December 2, 2025 | 2100Z | 0.0041 | 8 µg/m³ | from 250° at 25 km/h |
 
-All three storm views show dust over the El Paso region, so none was dropped.
+All three storm days show dust over the El Paso region, so none was dropped. The other days of 2025 were not checked one by one.
 2100Z is 3:00 PM in El Paso during daylight time and 2:00 PM in winter.
 
 ## Files
@@ -88,7 +109,7 @@ All three storm views show dust over the El Paso region, so none was dropped.
 | --- | --- |
 | `index.html` | The page |
 | `style.css` | Styles |
-| `app.js` | Globe buttons, live AQI and the three-step activity |
+| `app.js` | Globe timeline, live AQI and the three-step activity |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
 
 ## Run it on your computer
@@ -136,6 +157,7 @@ Answers are kept in the page's memory and are erased on reload.
 The embedded globe is a separate website. Nullschool's [privacy policy](https://nullschool.net/privacy) says its
 site uses Google Analytics and Cloudflare cookies. Those run inside the globe frame, under nullschool's policy.
 Setting `EMBED_GLOBE` to `false` stops this, because the globe then opens only when a visitor chooses to go there.
+The page itself no longer shows this privacy note.
 
 ## Sources
 

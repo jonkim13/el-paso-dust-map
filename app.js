@@ -14,27 +14,40 @@
   // ---------------------------------------------------------------------
 
   // true: show earth.nullschool.net inside this page.
-  // false: do not embed it. The day buttons open nullschool in a new tab.
+  // false: do not embed it. The visitor opens each view in a new tab.
   var EMBED_GLOBE = true;
 
   var NULLSCHOOL = 'https://earth.nullschool.net/';
-  var EL_PASO = '-106.49,31.76'; // longitude,latitude
+  var EL_PASO = { lon: -106.49, lat: 31.76 };
+
+  // Pixels cut off the embedded page. The bottom strip holds nullschool's
+  // "earth" menu button and the box with coordinates that nullschool shows when
+  // the globe is clicked. Measured in the browser on 2026-12-02: together they
+  // take the bottom 166px at phone and laptop sizes. The top strip holds
+  // nullschool's "powered by Nullschool Technologies" label. The page's own
+  // credit line under the globe names nullschool and links to it.
+  var CROP_TOP = 24;
+  var CROP_BOTTOM = 176;
 
   // Address format, checked in the browser on 2026-12-02:
-  // #<date>/particulates/surface/level/overlay=<name>/orthographic=<lon>,<lat>,<zoom>/loc=<lon>,<lat>
+  // #<date>/particulates/surface/level/overlay=<name>/orthographic=<lon>,<lat>,<zoom>
   // <date> is YYYY/MM/DD/HHMMZ (UTC) or the word "current".
+
+  // The timeline has one stop for every day of this year, at 2100Z.
   // 2100Z is 3:00 PM in El Paso during daylight time and 2:00 PM in winter.
-  var PRESETS = [
-    { id: 'now', kind: 'Right now', date: '', time: 'current', wholeGlobe: true,
-      when: 'the newest data' },
-    { id: 'mar18', kind: 'Dust storm', date: 'March 18, 2025', time: '2025/03/18/2100Z',
-      when: 'March 18, 2025 at 3:00 PM El Paso time' },
-    { id: 'apr27', kind: 'Dust storm', date: 'April 27, 2025', time: '2025/04/27/2100Z',
-      when: 'April 27, 2025 at 3:00 PM El Paso time' },
-    { id: 'mar4', kind: 'Dust storm', date: 'March 4, 2025', time: '2025/03/04/2100Z',
-      when: 'March 4, 2025 at 2:00 PM El Paso time' },
-    { id: 'clear', kind: 'Clear day', date: 'December 2, 2025', time: '2025/12/02/2100Z',
-      when: 'December 2, 2025 at 2:00 PM El Paso time' }
+  var YEAR = 2025;
+  var DAY_COUNT = 365;
+  var DAY_MS = 86400000;
+  var YEAR_START = Date.UTC(YEAR, 0, 1);
+  var DAYLIGHT_TIME = { from: [3, 9], to: [11, 2] }; // March 9 to November 2, 2025
+
+  // Days marked on the timeline. Dust over El Paso was checked on the globe
+  // for each storm day.
+  var MARKS = [
+    { month: 3, day: 4, kind: 'storm' },
+    { month: 3, day: 18, kind: 'storm' },
+    { month: 4, day: 27, kind: 'storm' },
+    { month: 12, day: 2, kind: 'clear' }
   ];
 
   // Overlay names are the ones nullschool uses in its own menu and address.
@@ -83,78 +96,156 @@
   }
 
   // ---------------------------------------------------------------------
-  // Globe: earth.nullschool.net in an iframe
+  // Globe: earth.nullschool.net in an iframe, with a timeline slider
   // ---------------------------------------------------------------------
   var frame = $('globe-frame');
-  var presetGroup = $('presets');
   var overlayGroup = $('overlays');
-  var currentPreset = PRESETS[0];
-  var currentOverlay = 'dust';
+  var slider = $('day-slider');
 
-  function viewUrl(preset, overlay) {
-    // The last number is the radius of the globe in pixels.
-    var zoom = preset.wholeGlobe
-      ? Math.max(120, Math.round(Math.min(frame.clientWidth, frame.clientHeight) * 0.46))
-      : Math.max(700, Math.min(1500, Math.round(frame.clientWidth * 1.9)));
-    return NULLSCHOOL + '#' + preset.time + '/particulates/surface/level/overlay=' +
-      OVERLAYS[overlay].param + '/orthographic=' + EL_PASO + ',' + zoom + '/loc=' + EL_PASO;
+  if (!EMBED_GLOBE) {
+    frame.innerHTML = '<p class="no-embed">Pick a day below, then <a id="open-view" target="_blank" rel="noopener" ' +
+      'href="' + NULLSCHOOL + '">open the globe at earth.nullschool.net in a new tab</a>. ' +
+      'Come back to this tab for the questions.</p>';
+  }
+  var currentDay = null; // null means "right now". Otherwise 0 (January 1) to 364.
+  var currentOverlay = 'dust';
+  var loadTimer = null;
+
+  function dayIndex(month, day) {
+    return Math.round((Date.UTC(YEAR, month - 1, day) - YEAR_START) / DAY_MS);
   }
 
-  function showView(preset, overlay) {
-    currentPreset = preset;
-    currentOverlay = overlay;
-    var url = viewUrl(preset, overlay);
+  function twoDigits(number) { return (number < 10 ? '0' : '') + number; }
 
-    setPressed(presetGroup, presetGroup.querySelector('[data-preset="' + preset.id + '"]'));
-    setPressed(overlayGroup, overlayGroup.querySelector('[data-overlay="' + overlay + '"]'));
-    $('open-view').href = url;
-    $('view-caption').innerHTML = '<strong>Showing ' + preset.when + '.</strong> ' + OVERLAYS[overlay].text +
-      ' The moving lines show wind. The green ring marks El Paso. Drag the globe to turn it.';
+  function dayInfo(day) {
+    if (day === null) { return { label: 'Right now', time: 'current', when: 'the newest data' }; }
+    var date = new Date(YEAR_START + day * DAY_MS);
+    var label = MONTHS[date.getUTCMonth()] + ' ' + date.getUTCDate() + ', ' + YEAR;
+    var daylight = day >= dayIndex(DAYLIGHT_TIME.from[0], DAYLIGHT_TIME.from[1]) &&
+      day < dayIndex(DAYLIGHT_TIME.to[0], DAYLIGHT_TIME.to[1]);
+    return {
+      label: label,
+      time: YEAR + '/' + twoDigits(date.getUTCMonth() + 1) + '/' + twoDigits(date.getUTCDate()) + '/2100Z',
+      when: label + ' at ' + (daylight ? '3:00' : '2:00') + ' PM El Paso time'
+    };
+  }
 
-    if (!EMBED_GLOBE) { return; }
+  function viewUrl(day, overlay) {
+    // The last number is the radius of the globe in pixels. Every view uses the
+    // same zoom, close in on the El Paso region.
+    var zoom = Math.max(700, Math.min(1500, Math.round(frame.clientWidth * 1.9)));
+    // More is cut off the bottom of the embedded page than off the top, so its
+    // middle is below the middle of the globe area by half the difference. The
+    // view is aimed that far south of El Paso, which puts El Paso in the middle
+    // of the part that shows.
+    var south = EMBED_GLOBE ? Math.asin((CROP_BOTTOM - CROP_TOP) / 2 / zoom) * 180 / Math.PI : 0;
+    return NULLSCHOOL + '#' + dayInfo(day).time + '/particulates/surface/level/overlay=' +
+      OVERLAYS[overlay].param + '/orthographic=' + EL_PASO.lon + ',' + (EL_PASO.lat - south).toFixed(2) + ',' + zoom;
+  }
+
+  // Our own "El Paso" label, drawn over the middle of the globe. Every view
+  // starts with El Paso in the middle. This page cannot see what happens inside
+  // the frame, so it cannot move the label when the visitor turns the globe.
+  // Instead, when the visitor clicks or taps the globe, the label is swapped
+  // for a "Back to El Paso" button, which loads the starting view again.
+  var marker = document.createElement('div');
+  marker.className = 'ep-marker';
+  marker.innerHTML = '<span class="ep-ring"></span><span class="ep-name">El Paso</span>';
+  var backButton = document.createElement('button');
+  backButton.type = 'button';
+  backButton.className = 'globe-back';
+  backButton.textContent = 'Back to El Paso';
+  backButton.addEventListener('click', function () { loadGlobe(); });
+  setInterval(function () {
+    var active = document.activeElement;
+    if (active && active.tagName === 'IFRAME' && active.parentNode === frame) {
+      marker.hidden = true;
+      backButton.hidden = false;
+    }
+  }, 250);
+
+  function loadGlobe() {
     // A new iframe is made for each view. Changing only the part of the address
     // after "#" does not update nullschool when it is inside a frame.
     var iframe = document.createElement('iframe');
-    iframe.title = 'Globe of wind and dust from earth.nullschool.net';
-    iframe.src = url;
+    iframe.title = 'Globe of wind and dust from earth.nullschool.net, centered on El Paso';
+    iframe.src = viewUrl(currentDay, currentOverlay);
+    iframe.style.marginTop = '-' + CROP_TOP + 'px';
+    iframe.style.height = 'calc(100% + ' + (CROP_TOP + CROP_BOTTOM) + 'px)';
+    marker.hidden = false;
+    backButton.hidden = true;
     frame.textContent = '';
     frame.appendChild(iframe);
+    frame.appendChild(marker);
+    frame.appendChild(backButton);
   }
 
-  PRESETS.forEach(function (preset) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('data-preset', preset.id);
-    button.setAttribute('aria-pressed', 'false');
-    button.innerHTML = '<span class="kind">' + preset.kind + '</span>' +
-      (preset.date ? '<span class="date">' + preset.date + '</span>' : '');
-    button.addEventListener('click', function () {
-      showView(preset, currentOverlay);
-      if (!EMBED_GLOBE) { window.open(viewUrl(preset, currentOverlay), '_blank', 'noopener'); }
-    });
-    presetGroup.appendChild(button);
-  });
+  // wait: true while the slider is moving, so the globe loads once the visitor
+  // stops instead of once for every day passed.
+  function showView(day, overlay, wait) {
+    currentDay = day;
+    currentOverlay = overlay;
+    var info = dayInfo(day);
+
+    // "Right now" is not a day on the 2025 timeline. The slider handle goes to
+    // the start and is drawn hollow until the visitor picks a day.
+    slider.value = day === null ? 0 : day;
+    slider.classList.toggle('idle', day === null);
+    slider.setAttribute('aria-valuetext', info.label);
+    $('day-label').textContent = info.label;
+    setPressed(overlayGroup, overlayGroup.querySelector('[data-overlay="' + overlay + '"]'));
+    if (!EMBED_GLOBE) { $('open-view').href = viewUrl(day, overlay); }
+    $('view-caption').innerHTML = '<strong>Showing ' + info.when + '.</strong> ' + OVERLAYS[overlay].text +
+      ' The moving lines show wind. Drag the globe to turn it.';
+
+    clearTimeout(loadTimer);
+    if (!EMBED_GLOBE) { return; }
+    if (wait) { loadTimer = setTimeout(loadGlobe, 600); } else { loadGlobe(); }
+  }
+
+  slider.max = DAY_COUNT - 1;
+  slider.addEventListener('input', function () { showView(Number(slider.value), currentOverlay, true); });
 
   overlayGroup.addEventListener('click', function (event) {
     var button = event.target.closest('button');
-    if (button) { showView(currentPreset, button.getAttribute('data-overlay')); }
+    if (button) { showView(currentDay, button.getAttribute('data-overlay')); }
   });
 
-  if (!EMBED_GLOBE) {
-    frame.innerHTML = '<p class="no-embed">Press a day below. The globe opens at earth.nullschool.net in a new tab. ' +
-      'Come back to this tab for the questions.</p>';
+  // Marks and month names along the slider. The slider thumb is 32px wide, so
+  // its center moves from 16px to (width - 16px).
+  function placeOnSlider(element, day) {
+    element.style.left = 'calc(16px + (100% - 32px) * ' + (day / (DAY_COUNT - 1)).toFixed(4) + ')';
   }
+  MARKS.forEach(function (mark) {
+    var element = document.createElement('span');
+    element.className = 'mark ' + mark.kind;
+    element.textContent = mark.kind === 'storm' ? '\u25B2' : '\u25CF';
+    placeOnSlider(element, dayIndex(mark.month, mark.day));
+    $('day-marks').appendChild(element);
+  });
+  // Under the slider: a short line where each month starts, and the month name
+  // in the middle of the month. Narrow screens show the first letter only.
+  MONTHS_SHORT.forEach(function (name, month) {
+    var start = dayIndex(month + 1, 1);
+    var end = month === 11 ? DAY_COUNT - 1 : dayIndex(month + 2, 1);
+    var tick = document.createElement('span');
+    tick.className = 'tick';
+    placeOnSlider(tick, start);
+    var label = document.createElement('span');
+    label.className = 'month-name';
+    label.innerHTML = '<span class="long">' + name + '</span><span class="short">' + name.charAt(0) + '</span>';
+    placeOnSlider(label, (start + end) / 2);
+    $('month-ticks').appendChild(tick);
+    $('month-ticks').appendChild(label);
+  });
 
-  function presetById(id) {
-    return PRESETS.filter(function (preset) { return preset.id === id; })[0];
-  }
 
   // Used by the activity buttons. If the globe is not fully on the screen,
   // jump to it.
-  function openPreset(id) {
-    showView(presetById(id), currentOverlay);
+  function openDay(month, day) {
+    showView(dayIndex(month, day), currentOverlay);
     if (!EMBED_GLOBE) {
-      window.open(viewUrl(currentPreset, currentOverlay), '_blank', 'noopener');
+      window.open(viewUrl(currentDay, currentOverlay), '_blank', 'noopener');
       return;
     }
     var box = frame.getBoundingClientRect();
@@ -221,6 +312,26 @@
   var sourceButtons = $('source-buttons');
   var decideButtons = $('decide-buttons');
 
+  // One step card shows at a time. The Next button of a step shows after its answer.
+  function showStep(number) {
+    [1, 2, 3].forEach(function (n) { $('step' + n).hidden = n !== number; });
+  }
+
+  function nextStep(number) {
+    showStep(number);
+    var step = $('step' + number);
+    // The new card takes the place of the old one. If its top is off the screen,
+    // or under the globe that stays at the top on a phone, bring it into view.
+    var limit = getComputedStyle(frame).position === 'sticky' ? frame.getBoundingClientRect().bottom : 0;
+    var top = step.getBoundingClientRect().top;
+    if (top < limit + 8) { window.scrollBy(0, top - limit - 8); }
+    var heading = step.querySelector('h3');
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }
+  $('next1').addEventListener('click', function () { nextStep(2); });
+  $('next2').addEventListener('click', function () { nextStep(3); });
+
   // Step 1: guess a month, then see the chart with the guess marked.
   MONTHS.forEach(function (name, month) {
     var button = document.createElement('button');
@@ -263,8 +374,8 @@
     }
     $('chart-result').textContent = result + ' Most dusty days come from February to July.';
     $('chart-area').hidden = false;
-    $('step2-locked').hidden = true;
-    $('step2-body').hidden = false;
+    $('next1').hidden = false;
+    $('restart').hidden = false;
   }
 
   // Step 2: read the storm on the globe.
@@ -276,16 +387,15 @@
     pacific: 'Not this time. The wind does come from the west, but the Pacific Ocean is water. The dust comes ' +
       'from dry land much closer to El Paso.'
   };
-  $('open-storm').addEventListener('click', function () { openPreset('mar18'); });
-  $('open-clear').addEventListener('click', function () { openPreset('clear'); });
+  $('open-storm').addEventListener('click', function () { openDay(3, 18); });
+  $('open-clear').addEventListener('click', function () { openDay(12, 2); });
   sourceButtons.addEventListener('click', function (event) {
     var button = event.target.closest('button');
     if (!button) { return; }
     setPressed(sourceButtons, button);
     $('source-feedback').textContent = SOURCE_FEEDBACK[button.getAttribute('data-choice')];
     $('compare').hidden = false;
-    $('step3-locked').hidden = true;
-    $('step3-body').hidden = false;
+    $('next2').hidden = false;
   });
 
   // Step 3: decide what to do.
@@ -314,13 +424,13 @@
     $('compare').hidden = true;
     $('decide-feedback').textContent = '';
     $('takeaway').hidden = true;
-    $('step2-body').hidden = true;
-    $('step2-locked').hidden = false;
-    $('step3-body').hidden = true;
-    $('step3-locked').hidden = false;
-    showView(PRESETS[0], 'dust');
+    showStep(1);
+    $('next1').hidden = true;
+    $('next2').hidden = true;
+    $('restart').hidden = true;
+    showView(null, 'dust');
     window.scrollTo(0, 0);
   });
 
-  showView(PRESETS[0], 'dust');
+  showView(null, 'dust');
 })();

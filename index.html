@@ -13,7 +13,6 @@
 
   <header class="site-header">
     <h1>El Paso Dust Map</h1>
-    <p>Wind and dust over El Paso on a live globe. Look at the globe, then do the three steps. It takes about 2 minutes.</p>
   </header>
 
   <main class="layout">
@@ -22,18 +21,30 @@
 
       <div id="globe-frame" class="globe-frame"></div>
 
-      <p id="view-caption" class="caption" role="status"></p>
-
       <div class="controls">
-        <div id="presets" class="presets" role="group" aria-label="Choose a day to show on the globe"></div>
-
-        <div class="overlay-row">
-          <span id="overlay-label" class="overlay-label">Color shows:</span>
-          <div id="overlays" class="segmented" role="group" aria-labelledby="overlay-label">
-            <button type="button" data-overlay="dust" aria-pressed="true">Dust</button>
-            <button type="button" data-overlay="pm10" aria-pressed="false">PM10</button>
+        <div class="color-row">
+          <div class="overlay-row">
+            <span id="overlay-label" class="overlay-label">Color shows:</span>
+            <div id="overlays" class="segmented" role="group" aria-labelledby="overlay-label">
+              <button type="button" data-overlay="dust" aria-pressed="true">Dust</button>
+              <button type="button" data-overlay="pm10" aria-pressed="false">PM10</button>
+            </div>
           </div>
-          <a id="open-view" class="open-link" href="https://earth.nullschool.net/" target="_blank" rel="noopener">Open this view in a new tab</a>
+          <p id="view-caption" class="caption" role="status"></p>
+        </div>
+
+        <div class="timeline">
+          <output id="day-label" class="day-label" for="day-slider">Right now</output>
+          <label for="day-slider" class="slider-label">Slide to pick a day in 2025.</label>
+          <div class="slider-wrap">
+            <div id="day-marks" class="day-marks" aria-hidden="true"></div>
+            <input type="range" id="day-slider" min="0" max="364" step="1" value="76">
+            <div id="month-ticks" class="month-ticks" aria-hidden="true"></div>
+          </div>
+          <ul class="marks-key" aria-label="Days marked on the timeline">
+            <li><span class="mark-key storm" aria-hidden="true">&#9650;</span><strong>Dust storm</strong><span>March 4, March 18, April 27</span></li>
+            <li><span class="mark-key clear" aria-hidden="true">&#9679;</span><strong>Clear day</strong><span>December 2</span></li>
+          </ul>
         </div>
       </div>
 
@@ -41,24 +52,25 @@
     </section>
 
     <div class="side">
-      <section id="activity" class="panel activity" aria-labelledby="activity-heading">
+      <section id="activity" class="activity" aria-labelledby="activity-heading">
         <h2 id="activity-heading">Your turn: three steps</h2>
 
         <section id="step1" class="step" aria-labelledby="step1-heading">
-          <h3 id="step1-heading"><span class="step-number">Step 1</span> Predict</h3>
+          <h3 id="step1-heading"><span class="step-number">Step 1 of 3</span> Predict</h3>
           <p class="question" id="q1">Which month has the most dusty days in El Paso?</p>
+          <p class="hint">Pick a month to see the answer.</p>
           <div id="guess-buttons" class="month-grid" role="group" aria-labelledby="q1"></div>
           <div id="chart-area" hidden>
             <h4>Dusty days per month at El Paso International Airport, 2015 to 2025 combined</h4>
             <ol id="chart" class="chart"></ol>
             <p id="chart-result" class="result" role="status"></p>
           </div>
+          <button type="button" id="next1" class="next" hidden>Next: Step 2 <span aria-hidden="true">&rarr;</span></button>
         </section>
 
-        <section id="step2" class="step" aria-labelledby="step2-heading">
-          <h3 id="step2-heading"><span class="step-number">Step 2</span> Interpret</h3>
-          <p id="step2-locked" class="locked-note">Finish Step 1 first.</p>
-          <div id="step2-body" hidden>
+        <section id="step2" class="step" aria-labelledby="step2-heading" hidden>
+          <h3 id="step2-heading"><span class="step-number">Step 2 of 3</span> Interpret</h3>
+          <div id="step2-body">
             <p class="question" id="q2">Open the March 18, 2025 storm. Where is the dust coming from, and which way is the wind carrying it?</p>
             <button type="button" id="open-storm" class="secondary wide">Open the March 18, 2025 storm</button>
             <div id="source-buttons" class="choice-list" role="group" aria-labelledby="q2">
@@ -73,12 +85,12 @@
               <p class="note">At El Paso the globe's models show PM10 near 170 &micro;g/m&sup3; on the storm day and about 8 &micro;g/m&sup3; on the clear day.</p>
             </div>
           </div>
+          <button type="button" id="next2" class="next" hidden>Next: Step 3 <span aria-hidden="true">&rarr;</span></button>
         </section>
 
-        <section id="step3" class="step" aria-labelledby="step3-heading">
-          <h3 id="step3-heading"><span class="step-number">Step 3</span> Decide</h3>
-          <p id="step3-locked" class="locked-note">Finish Step 2 first.</p>
-          <div id="step3-body" hidden>
+        <section id="step3" class="step" aria-labelledby="step3-heading" hidden>
+          <h3 id="step3-heading"><span class="step-number">Step 3 of 3</span> Decide</h3>
+          <div id="step3-body">
             <p class="question" id="q3">It is a March dust day. The AQI is 160 and you have asthma. What do you do?</p>
             <div id="decide-buttons" class="choice-list" role="group" aria-labelledby="q3">
               <button type="button" data-choice="run" aria-pressed="false">Go for a run outside</button>
@@ -93,7 +105,7 @@
           </div>
         </section>
 
-        <button type="button" id="restart" class="secondary wide">Start over</button>
+        <button type="button" id="restart" class="secondary wide" hidden>Start over</button>
       </section>
 
       <section id="aqi-card" class="panel aqi-card" aria-labelledby="aqi-heading" hidden>
@@ -109,7 +121,6 @@
           </div>
         </div>
         <p id="aqi-details" class="aqi-details"></p>
-        <p class="note">This number is a model estimate from Open-Meteo, not a reading from a monitor. For official readings, go to <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow.gov</a>.</p>
       </section>
     </div>
   </main>
@@ -127,17 +138,6 @@
           <li>Grineski et al. 2011, Environmental Research, <a href="https://doi.org/10.1016/j.envres.2011.06.007">https://doi.org/10.1016/j.envres.2011.06.007</a></li>
           <li>Herrera-Molina et al. 2021, Atmosphere, <a href="https://doi.org/10.3390/atmos12111413">https://doi.org/10.3390/atmos12111413</a></li>
         </ul>
-      </section>
-      <section aria-labelledby="limits-heading">
-        <h2 id="limits-heading">Limitations</h2>
-        <ul>
-          <li>The globe shows estimates from computer weather and air models, not direct measurements.</li>
-          <li>The bar chart comes from one airport weather station.</li>
-          <li>Studies show a link between dust and breathing problems, not proof of cause.</li>
-        </ul>
-        <h2>About</h2>
-        <p>Made by Angela Villarreal, Jester Moya, Jonathan Kim and Valentina Medina for SCI 1301 Border Science, The University of Texas at El Paso.</p>
-        <p>This page collects no personal data. It has no analytics, cookies or login of its own, and your answers are erased when you reload. The globe is a separate website, earth.nullschool.net, shown inside this page. That site uses its own cookies and Google Analytics. See its <a href="https://nullschool.net/privacy">privacy policy</a>. The AQI number comes from Open-Meteo.</p>
       </section>
     </div>
   </footer>
