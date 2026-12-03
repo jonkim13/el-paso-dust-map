@@ -463,5 +463,139 @@
     window.scrollTo(0, 0);
   });
 
+  // ---------------------------------------------------------------------
+  // "The data" section: charts drawn as plain SVG. No chart library.
+  // ---------------------------------------------------------------------
+
+  // Hourly PM10 at El Paso (31.76 N, 106.49 W) in micrograms per cubic meter,
+  // from the Open-Meteo Air Quality API (CAMS model). Fetched on 2026-12-03 and
+  // saved here, so the chart does not depend on a live request.
+  // Each list is hours 0 to 23 in El Paso clock time. March 18, 2025 was on
+  // daylight time (UTC-6) and December 2, 2025 on standard time (UTC-7).
+  // The API's "timezone=auto" used UTC-7 for both days, so the March hours
+  // were taken from the UTC values and moved by 6 hours.
+  var PM10_STORM = [100.8, 90.3, 84.1, 81.5, 75.9, 70.1, 71, 65, 68, 73.3, 69.8, 93.6,
+    101.5, 130.9, 185.3, 237, 255.2, 271, 256.1, 243.1, 223.5, 190, 166.7, 161.6];
+  var PM10_CLEAR = [19.4, 18.4, 18.2, 17.7, 16.7, 20.7, 21.2, 25.5, 31.5, 27, 20.5, 14.5,
+    10.7, 9.4, 8.8, 8.7, 9, 7.8, 10.4, 15.1, 18.1, 19, 19.8, 19.3];
+  var PM10_STANDARD = 150; // EPA 24-hour PM10 standard
+
+  var SEASON_FIRST = 1; // February
+  var SEASON_LAST = 6;  // July
+
+  function hourLabel(hour) {
+    return (hour % 12 === 0 ? 12 : hour % 12) + (hour < 12 ? ' AM' : ' PM');
+  }
+
+  // Chart 1: dusty days by month, with February to July marked as dust season.
+  function drawMonthChart() {
+    var W = 320, H = 232, left = 26, right = 4, top = 36, bottom = 22;
+    var plotW = W - left - right, plotH = H - top - bottom, yMax = 35;
+    var slot = plotW / 12, barW = 17, base = top + plotH;
+    function y(value) { return base - value / yMax * plotH; }
+    function n(number) { return number.toFixed(1); }
+
+    var svg = '<rect class="season-band" x="' + n(left + slot * SEASON_FIRST) + '" y="' + (top - 18) +
+      '" width="' + n(slot * (SEASON_LAST - SEASON_FIRST + 1)) + '" height="' + (plotH + 18) + '" rx="4"/>' +
+      '<text class="band-label" x="' + n(left + slot * (SEASON_FIRST + SEASON_LAST + 1) / 2) + '" y="' + (top - 6) +
+      '" text-anchor="middle">Dust season: Feb to Jul</text>' +
+      '<text class="axis-title" x="0" y="10">Number of days</text>';
+    [0, 10, 20, 30].forEach(function (tick) {
+      svg += '<line class="' + (tick ? 'grid' : 'baseline') + '" x1="' + left + '" x2="' + (W - right) +
+        '" y1="' + n(y(tick)) + '" y2="' + n(y(tick)) + '"/>' +
+        '<text class="tick" x="' + (left - 5) + '" y="' + n(y(tick) + 3.5) + '" text-anchor="end">' + tick + '</text>';
+    });
+    DUSTY_DAYS.forEach(function (days, month) {
+      var x = left + slot * month + (slot - barW) / 2, yTop = y(days), r = 3;
+      var inSeason = month >= SEASON_FIRST && month <= SEASON_LAST;
+      svg += '<path class="bar ' + (inSeason ? 'season' : 'other') + '" d="M' + n(x) + ',' + n(base) +
+        'V' + n(yTop + r) + 'Q' + n(x) + ',' + n(yTop) + ' ' + n(x + r) + ',' + n(yTop) +
+        'H' + n(x + barW - r) + 'Q' + n(x + barW) + ',' + n(yTop) + ' ' + n(x + barW) + ',' + n(yTop + r) +
+        'V' + n(base) + 'Z"><title>' + MONTHS[month] + ': ' + days + ' dusty days</title></path>' +
+        '<text class="value" x="' + n(x + barW / 2) + '" y="' + n(yTop - 4) + '" text-anchor="middle">' + days + '</text>' +
+        '<text class="tick" x="' + n(x + barW / 2) + '" y="' + (base + 14) + '" text-anchor="middle">' + MONTHS_SHORT[month] + '</text>';
+    });
+    $('chart-months').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Bar chart of dusty days ' +
+      'by month. February to July, the dust season, has 177 of the 226 dusty days. March has the most, 32.">' + svg + '</svg>';
+
+    $('table-months').innerHTML = '<thead><tr><th scope="col">Month</th><th scope="col">Dusty days</th></tr></thead><tbody>' +
+      DUSTY_DAYS.map(function (days, month) {
+        return '<tr><th scope="row">' + MONTHS[month] + '</th><td>' + days + '</td></tr>';
+      }).join('') + '</tbody>';
+  }
+
+  // Chart 3: PM10 hour by hour on the storm day and on the clear day.
+  function drawStormChart() {
+    var W = 320, H = 250, left = 30, right = 12, top = 24, bottom = 34;
+    var plotW = W - left - right, plotH = H - top - bottom, yMax = 300, base = top + plotH;
+    function x(hour) { return left + hour / 23 * plotW; }
+    function y(value) { return base - value / yMax * plotH; }
+    function n(number) { return number.toFixed(1); }
+    function path(values) {
+      return values.map(function (value, hour) { return (hour ? 'L' : 'M') + n(x(hour)) + ',' + n(y(value)); }).join('');
+    }
+    var peak = Math.max.apply(null, PM10_STORM);
+    var peakHour = PM10_STORM.indexOf(peak);
+
+    var svg = '<text class="axis-title" x="0" y="10">&micro;g/m&sup3;</text>';
+    [0, 100, 200, 300].forEach(function (tick) {
+      svg += '<line class="' + (tick ? 'grid' : 'baseline') + '" x1="' + left + '" x2="' + (W - right) +
+        '" y1="' + n(y(tick)) + '" y2="' + n(y(tick)) + '"/>' +
+        '<text class="tick" x="' + (left - 5) + '" y="' + n(y(tick) + 3.5) + '" text-anchor="end">' + tick + '</text>';
+    });
+    [0, 6, 12, 18, 23].forEach(function (hour) {
+      svg += '<line class="baseline" x1="' + n(x(hour)) + '" x2="' + n(x(hour)) + '" y1="' + base + '" y2="' + (base + 4) + '"/>' +
+        '<text class="tick" x="' + n(x(hour)) + '" y="' + (base + 15) + '" text-anchor="' +
+        (hour === 0 ? 'start' : hour === 23 ? 'end' : 'middle') + '">' + hourLabel(hour) + '</text>';
+    });
+    svg += '<text class="axis-title" x="' + n(left + plotW / 2) + '" y="' + (H - 3) + '" text-anchor="middle">Hour of the day, El Paso time</text>' +
+      '<line class="standard" x1="' + left + '" x2="' + (W - right) + '" y1="' + n(y(PM10_STANDARD)) + '" y2="' + n(y(PM10_STANDARD)) + '"/>' +
+      '<text class="note" x="' + (left + 4) + '" y="' + n(y(PM10_STANDARD) - 5) + '">EPA 24-hour PM10 standard</text>' +
+      '<path class="line clear" d="' + path(PM10_CLEAR) + '"/>' +
+      '<path class="line storm" d="' + path(PM10_STORM) + '"/>' +
+      '<text class="note" x="' + (left + 4) + '" y="' + n(y(116)) + '">March 18: dust storm</text>' +
+      '<text class="note" x="' + n(x(11)) + '" y="' + n(y(40)) + '">December 2: clear day</text>' +
+      '<circle class="dot storm" cx="' + n(x(peakHour)) + '" cy="' + n(y(peak)) + '" r="4"/>' +
+      '<text class="value" x="' + n(x(peakHour)) + '" y="' + n(y(peak) - 9) + '" text-anchor="middle">Peak: ' + peak +
+      ' &micro;g/m&sup3; at ' + hourLabel(peakHour) + '</text>' +
+      '<g class="cursor" visibility="hidden"><line class="cursor-line" y1="' + top + '" y2="' + base + '"/>' +
+      '<circle class="dot storm" r="4"/><circle class="dot clear" r="4"/></g>';
+
+    var holder = $('chart-storm');
+    holder.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Line chart of PM10 by hour. ' +
+      'On March 18, 2025 it rose from about 65 in the morning to a peak of ' + peak + ' micrograms per cubic meter at ' +
+      hourLabel(peakHour) + '. On December 2, 2025 it stayed between 8 and 32. A dashed line marks the EPA 24-hour ' +
+      'standard of 150.">' + svg + '</svg>';
+
+    // Pointing at the chart, or touching it, reads out one hour.
+    var chart = holder.querySelector('svg');
+    var cursor = chart.querySelector('.cursor');
+    function readHour(event) {
+      var box = chart.getBoundingClientRect();
+      var hour = Math.round(((event.clientX - box.left) / box.width * W - left) / plotW * 23);
+      hour = Math.max(0, Math.min(23, hour));
+      cursor.setAttribute('visibility', 'visible');
+      cursor.querySelector('line').setAttribute('x1', n(x(hour)));
+      cursor.querySelector('line').setAttribute('x2', n(x(hour)));
+      cursor.querySelector('.storm').setAttribute('cx', n(x(hour)));
+      cursor.querySelector('.storm').setAttribute('cy', n(y(PM10_STORM[hour])));
+      cursor.querySelector('.clear').setAttribute('cx', n(x(hour)));
+      cursor.querySelector('.clear').setAttribute('cy', n(y(PM10_CLEAR[hour])));
+      $('storm-readout').innerHTML = '<strong>' + hourLabel(hour) + ':</strong> ' + PM10_STORM[hour] +
+        ' &micro;g/m&sup3; on March 18, ' + PM10_CLEAR[hour] + ' &micro;g/m&sup3; on December 2.';
+    }
+    chart.addEventListener('pointermove', readHour);
+    chart.addEventListener('pointerdown', readHour);
+
+    $('table-storm').innerHTML = '<thead><tr><th scope="col">Hour</th><th scope="col">March 18, 2025</th>' +
+      '<th scope="col">December 2, 2025</th></tr></thead><tbody>' +
+      PM10_STORM.map(function (value, hour) {
+        return '<tr><th scope="row">' + hourLabel(hour) + '</th><td>' + value + '</td><td>' + PM10_CLEAR[hour] + '</td></tr>';
+      }).join('') + '</tbody>';
+  }
+
+  drawMonthChart();
+  drawStormChart();
+
   showView(null, 'dust');
 })();

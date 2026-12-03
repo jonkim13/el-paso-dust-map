@@ -146,7 +146,7 @@ earth.nullschool.net and the AQI number comes from Open-Meteo.
 
 To update the site later, commit and push again. GitHub Pages republishes by itself.
 
-`index.html` loads `style.css?v=6` and `app.js?v=6`. When either file changes, raise that number in `index.html`.
+`index.html` loads `style.css?v=7` and `app.js?v=7`. When either file changes, raise that number in `index.html`.
 Phones keep old copies of these files, and the new number makes them fetch the new ones.
 
 ## Data on the page
@@ -156,6 +156,26 @@ Phones keep old copies of these files, and the new number makes them fetch the n
   The numbers are in `app.js` as `DUSTY_DAYS`.
 - **AQI categories.** Names, ranges and one-line meanings are from AirNow "AQI Basics".
 - **Live AQI.** Open-Meteo returns a model estimate for the grid cell around El Paso. It is not a monitor reading.
+
+### "The data" section
+
+Three charts above the Sources list. They are drawn in `app.js` and `index.html` as plain SVG and HTML bars, with no chart library.
+
+1. **Dusty days by month.** The same `DUSTY_DAYS` numbers as the Step 1 chart. February to July has 177 of the 226
+   dusty days, which is 78%.
+2. **Dust storms: a typical year and 2025.** 1.8 storms in an average year and 10 in 2025 through April 27.
+   Both numbers are from Thomas Gill, The University of Texas at El Paso, quoted in the NASA Earth Observatory
+   article "Dusty Days Are Here Again for El Paso" (April 30, 2025). A dust storm there means dust cut visibility
+   below half a mile.
+3. **PM10 hour by hour on March 18, 2025 and December 2, 2025.** Hourly PM10 from the Open-Meteo Air Quality API
+   (CAMS model) for latitude 31.76, longitude -106.49. The values were fetched on 2026-12-03 and saved in `app.js`
+   as `PM10_STORM` and `PM10_CLEAR`, so the chart makes no live request. They are model estimates, not monitor readings.
+   The March 18 peak is 271 µg/m³ at 5 PM. The average of the 24 March 18 values is 140 µg/m³.
+   The dashed line is the EPA 24-hour PM10 standard, 150 µg/m³, which applies to a 24-hour average.
+   Hours are El Paso clock time. With `timezone=auto` the API used UTC-7 for both days, but El Paso was on
+   daylight time (UTC-6) on March 18, 2025. The March values were taken from a `timezone=GMT` request and moved by 6 hours.
+   These numbers differ from the PM10 values nullschool showed for the same times (see "Views"); the two sites
+   process the CAMS data differently.
 
 ## Privacy
 
@@ -174,6 +194,8 @@ The page itself no longer shows this privacy note.
   <https://open-meteo.com/en/docs/air-quality-api>
 - Iowa Environmental Mesonet ASOS data for El Paso International Airport, 2015 to 2025, bar chart:
   <https://mesonet.agron.iastate.edu/request/download.phtml>
+- NASA Earth Observatory, "Dusty Days Are Here Again for El Paso," April 30, 2025, dust storm counts:
+  <https://earthobservatory.nasa.gov/images/154230/dusty-days-are-here-again-for-el-paso>
 - AirNow, AQI Basics: <https://www.airnow.gov/aqi/aqi-basics/>
 - American Lung Association, Dust Storms: <https://www.lung.org/clean-air/emergencies-and-natural-disasters/dust-storms>
 - Grineski et al. 2011, Environmental Research: <https://doi.org/10.1016/j.envres.2011.06.007>

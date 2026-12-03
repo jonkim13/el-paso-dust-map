@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>El Paso Dust Map</title>
   <meta name="description" content="See wind and dust over El Paso, Texas on a live globe, check the current air quality, and decide what to do on a dusty day.">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <a class="skip-link" href="#activity">Skip to the activity</a>
@@ -130,6 +130,58 @@
     </div>
   </main>
 
+  <section id="data" class="data-section" aria-labelledby="data-heading">
+    <h2 id="data-heading">The data</h2>
+    <div class="data-grid">
+
+      <article class="data-card">
+        <h3>About 78% of dusty days fall between February and July.</h3>
+        <p class="chart-title">Dusty days by month at El Paso International Airport, 2015 to 2025 combined</p>
+        <div id="chart-months" class="viz"></div>
+        <details class="chart-table">
+          <summary>Show the numbers</summary>
+          <table id="table-months"></table>
+        </details>
+        <p class="chart-source">Source: Iowa Environmental Mesonet, ASOS data, one airport station.</p>
+      </article>
+
+      <article class="data-card">
+        <h3>2025 was one of El Paso's dustiest years on record.</h3>
+        <p class="chart-title">Dust storms in El Paso: a typical year and 2025</p>
+        <ol class="hbars" aria-label="Number of dust storms in El Paso">
+          <li>
+            <span class="hbar-label">Average year</span>
+            <span class="hbar-track"><span class="hbar average" style="width: 18%"></span><span class="hbar-value">1.8</span></span>
+          </li>
+          <li>
+            <span class="hbar-label">2025, through April 27</span>
+            <span class="hbar-track"><span class="hbar year" style="width: 100%"></span><span class="hbar-value">10</span></span>
+          </li>
+        </ol>
+        <p class="chart-note">A "dust storm" here means dust cut visibility below half a mile.</p>
+        <p class="chart-source">Source: Thomas Gill, The University of Texas at El Paso, quoted in NASA Earth Observatory, <a href="https://earthobservatory.nasa.gov/images/154230/dusty-days-are-here-again-for-el-paso" target="_blank" rel="noopener">"Dusty Days Are Here Again for El Paso,"</a> April 30, 2025.</p>
+      </article>
+
+      <article class="data-card">
+        <h3>On the storm day, PM10 over El Paso climbed far above the clear day's level.</h3>
+        <p class="chart-title">PM10 over El Paso, hour by hour: March 18, 2025 and December 2, 2025</p>
+        <ul class="chart-legend" aria-hidden="true">
+          <li><span class="swatch storm"></span>March 18, 2025, dust storm</li>
+          <li><span class="swatch clear"></span>December 2, 2025, clear day</li>
+        </ul>
+        <div id="chart-storm" class="viz"></div>
+        <p id="storm-readout" class="chart-readout" role="status">Point at the chart or touch it to read one hour.</p>
+        <details class="chart-table">
+          <summary>Show the numbers</summary>
+          <table id="table-storm"></table>
+        </details>
+        <p class="chart-note">Model estimate from the Copernicus Atmosphere Monitoring Service, not a monitor reading. The EPA standard applies to a 24-hour average.</p>
+        <p class="chart-source">Source: Open-Meteo Air Quality API, data from the Copernicus Atmosphere Monitoring Service (CAMS). Hours are El Paso time.</p>
+      </article>
+
+    </div>
+  </section>
+
   <footer class="site-footer">
     <div class="footer-grid">
       <section aria-labelledby="sources-heading">
@@ -138,6 +190,7 @@
           <li>Globe, wind and dust pictures: <a href="https://earth.nullschool.net/">earth.nullschool.net</a> by Cameron Beccario, Nullschool Technologies Inc. That site lists its data sources on its <a href="https://earth.nullschool.net/about">About page</a>: wind from GFS (US National Weather Service), dust from GEOS-5 (NASA) and PM10 from CAMS (Copernicus).</li>
           <li>Live AQI: <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a>, data from the Copernicus Atmosphere Monitoring Service (CAMS).</li>
           <li>Bar chart: <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet ASOS data</a> for El Paso International Airport, 2015 to 2025, counted by our team.</li>
+          <li>Dust storm counts: NASA Earth Observatory, <a href="https://earthobservatory.nasa.gov/images/154230/dusty-days-are-here-again-for-el-paso">"Dusty Days Are Here Again for El Paso,"</a> April 30, 2025, quoting Thomas Gill, The University of Texas at El Paso.</li>
           <li><a href="https://www.airnow.gov/aqi/aqi-basics/">AirNow, AQI Basics</a> (AQI colors and meanings).</li>
           <li><a href="https://www.lung.org/clean-air/emergencies-and-natural-disasters/dust-storms">American Lung Association, Dust Storms</a>.</li>
           <li>Grineski et al. 2011, Environmental Research, <a href="https://doi.org/10.1016/j.envres.2011.06.007">https://doi.org/10.1016/j.envres.2011.06.007</a></li>
@@ -147,6 +200,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
