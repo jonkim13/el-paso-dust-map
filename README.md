@@ -81,8 +81,11 @@ https://earth.nullschool.net/#YYYY/MM/DD/HHMMZ/particulates/surface/level/overla
   Every view uses the same rule, so the zoom does not change between "Right now" and a day on the timeline.
 - Every view starts with El Paso in the middle. The page draws its own "El Paso" label there.
   The page cannot see inside the frame, so it cannot move the label when the visitor turns the globe.
-  When the visitor clicks or taps the globe, the label is swapped for a "Back to El Paso" button.
+  With a mouse, when the visitor clicks or drags the globe, the label is swapped for a "Back to El Paso" button.
   That button loads the starting view again, and the label comes back.
+  On a touch screen the page gets no sign when a finger moves the globe, so a clear cover lies over the globe
+  and a "Move the globe" button takes the cover off and makes the same swap. Until that button is pressed,
+  a swipe on the globe scrolls the page.
 - The bottom 176 pixels of the embedded page are cut off (`CROP_BOTTOM` in `app.js`). That strip holds nullschool's
   "earth" menu button and the box with coordinates that nullschool shows when the globe is clicked.
   The top 24 pixels are cut off too (`CROP_TOP`). That strip holds nullschool's "powered by Nullschool Technologies"

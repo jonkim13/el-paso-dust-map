@@ -96,8 +96,12 @@ a { color: var(--link); }
   background: rgba(0, 0, 0, 0.78); color: #ffffff; font-size: 1rem; font-weight: 700;
 }
 
-/* Shown in place of the label after the visitor moves the globe. */
-.globe-back {
+/* Touch screens: a clear cover that keeps fingers off the globe until the
+   visitor presses "Move the globe". */
+.globe-cover { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+/* "Move the globe" and "Back to El Paso", in the top left corner of the globe. */
+.globe-button {
   position: absolute; left: 10px; top: 10px; min-height: 44px; padding: 6px 14px;
   background: rgba(0, 0, 0, 0.82); border-color: #ffffff; color: #ffffff;
 }

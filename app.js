@@ -148,22 +148,44 @@
   // Our own "El Paso" label, drawn over the middle of the globe. Every view
   // starts with El Paso in the middle. This page cannot see what happens inside
   // the frame, so it cannot move the label when the visitor turns the globe.
-  // Instead, when the visitor clicks or taps the globe, the label is swapped
-  // for a "Back to El Paso" button, which loads the starting view again.
+  // The label must never stay on screen once the globe has moved, because it
+  // would then point at the wrong place. So the label is swapped for a
+  // "Back to El Paso" button, which loads the starting view again.
+  //
+  // With a mouse: the swap happens when the visitor clicks or drags the globe.
+  // The page notices this because the frame takes the keyboard focus.
+  //
+  // With a finger: a touch inside the frame does not give the page any sign,
+  // so the page cannot notice it. On touch screens a clear cover lies over the
+  // globe and a "Move the globe" button takes the cover off and makes the
+  // swap. Until then, a swipe on the globe scrolls the page.
+  var TOUCH_SCREEN = window.matchMedia('(pointer: coarse)').matches;
+
   var marker = document.createElement('div');
   marker.className = 'ep-marker';
   marker.innerHTML = '<span class="ep-ring"></span><span class="ep-name">El Paso</span>';
+  var cover = document.createElement('div');
+  cover.className = 'globe-cover';
+  var moveButton = document.createElement('button');
+  moveButton.type = 'button';
+  moveButton.className = 'globe-button';
+  moveButton.textContent = 'Move the globe';
   var backButton = document.createElement('button');
   backButton.type = 'button';
-  backButton.className = 'globe-back';
+  backButton.className = 'globe-button';
   backButton.textContent = 'Back to El Paso';
+
+  function freeGlobe() {
+    marker.hidden = true;
+    cover.hidden = true;
+    moveButton.hidden = true;
+    backButton.hidden = false;
+  }
+  moveButton.addEventListener('click', freeGlobe);
   backButton.addEventListener('click', function () { loadGlobe(); });
   setInterval(function () {
     var active = document.activeElement;
-    if (active && active.tagName === 'IFRAME' && active.parentNode === frame) {
-      marker.hidden = true;
-      backButton.hidden = false;
-    }
+    if (active && active.tagName === 'IFRAME' && active.parentNode === frame) { freeGlobe(); }
   }, 250);
 
   function loadGlobe() {
@@ -175,10 +197,14 @@
     iframe.style.marginTop = '-' + CROP_TOP + 'px';
     iframe.style.height = 'calc(100% + ' + (CROP_TOP + CROP_BOTTOM) + 'px)';
     marker.hidden = false;
+    cover.hidden = !TOUCH_SCREEN;
+    moveButton.hidden = !TOUCH_SCREEN;
     backButton.hidden = true;
     frame.textContent = '';
     frame.appendChild(iframe);
+    frame.appendChild(cover);
     frame.appendChild(marker);
+    frame.appendChild(moveButton);
     frame.appendChild(backButton);
   }
 
