@@ -146,6 +146,9 @@ earth.nullschool.net and the AQI number comes from Open-Meteo.
 
 To update the site later, commit and push again. GitHub Pages republishes by itself.
 
+`index.html` loads `style.css?v=6` and `app.js?v=6`. When either file changes, raise that number in `index.html`.
+Phones keep old copies of these files, and the new number makes them fetch the new ones.
+
 ## Data on the page
 
 - **Bar chart.** Dusty days per month at El Paso International Airport, 2015 to 2025 combined, January to December:
