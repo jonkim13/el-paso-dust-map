@@ -30,7 +30,12 @@
               <button type="button" data-overlay="pm10" aria-pressed="false">PM10</button>
             </div>
           </div>
-          <p id="view-caption" class="caption" role="status"></p>
+          <div class="color-key" aria-hidden="true">
+            <div id="key-bar" class="key-bar"></div>
+            <div class="key-ends"><span id="key-low"></span><span id="key-high"></span></div>
+          </div>
+          <p class="wind-key" aria-hidden="true"><span class="wind-line"></span>Moving lines: wind</p>
+          <p id="view-caption" class="visually-hidden" role="status"></p>
         </div>
 
         <div class="timeline">

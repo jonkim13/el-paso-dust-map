@@ -52,9 +52,11 @@
 
   // Overlay names are the ones nullschool uses in its own menu and address.
   var OVERLAYS = {
-    dust: { param: 'duexttau',
+    // low and high are the labels at the two ends of the color key.
+    // text is read out by screen readers in place of the color key.
+    dust: { param: 'duexttau', low: 'Less dust', high: 'More dust',
       text: 'Color shows dust in the air: dark blue and purple mean little dust, green and yellow mean more.' },
-    pm10: { param: 'pm10',
+    pm10: { param: 'pm10', low: 'Fewer particles', high: 'More particles',
       text: 'Color shows PM10, small particles near the ground: blue means few, yellow and red mean many.' }
   };
 
@@ -195,7 +197,10 @@
     $('day-label').textContent = info.label;
     setPressed(overlayGroup, overlayGroup.querySelector('[data-overlay="' + overlay + '"]'));
     if (!EMBED_GLOBE) { $('open-view').href = viewUrl(day, overlay); }
-    $('view-caption').innerHTML = '<strong>Showing ' + info.when + '.</strong> ' + OVERLAYS[overlay].text +
+    $('key-bar').className = 'key-bar ' + overlay;
+    $('key-low').textContent = OVERLAYS[overlay].low;
+    $('key-high').textContent = OVERLAYS[overlay].high;
+    $('view-caption').textContent = 'Showing ' + info.when + '. ' + OVERLAYS[overlay].text +
       ' The moving lines show wind. Drag the globe to turn it.';
 
     clearTimeout(loadTimer);

@@ -12,6 +12,8 @@ A visitor uses it for about 2 minutes on a laptop or phone:
    The page opens on the newest data. "Start over" goes back to that view.
    Every view uses the same zoom, close in on the El Paso region.
    A switch above the timeline changes the color overlay between Dust and PM10. The globe can be dragged and zoomed.
+   A color key next to the switch shows which colors mean less and more. Its colors are our own close match to
+   the globe's colors, written as a CSS gradient.
 2. **Three steps.** Predict the dustiest month, interpret a storm on the globe, and decide what to do on a dusty day.
    One step shows at a time. After an answer, the page shows the result and a "Next" button that opens the next step.
 3. **Live AQI.** The current US AQI for El Paso, colored by AQI category. If the request fails, the AQI card is hidden.

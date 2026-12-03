@@ -111,8 +111,15 @@ a { color: var(--link); }
 .segmented button:first-child { border-radius: 8px 0 0 8px; }
 .segmented button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
 
-.caption { margin: 12px 0 0; color: var(--muted); font-size: 0.95rem; }
-.caption strong { color: var(--ink); }
+/* Color key: a bar in the colors of the overlay, with a label at each end.
+   The colors are our own close match to what the globe shows. */
+.color-key { min-width: 0; margin-top: 14px; }
+.key-bar { height: 14px; border-radius: 7px; border: 1px solid var(--border); }
+.key-bar.dust { background: linear-gradient(to right, #0b0a12, #2a1552, #23408f, #1f7a5c, #6fb53a, #d5d84a, #f1d9c0, #ffffff); }
+.key-bar.pm10 { background: linear-gradient(to right, #1c1a4f, #2f4c9a, #4f9aa0, #d8cfa0, #e58a3a, #c8321e); }
+.key-ends { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.9rem; color: var(--muted); }
+.wind-key { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 0.9rem; color: var(--muted); }
+.wind-line { width: 30px; height: 2px; border-radius: 1px; background: linear-gradient(to right, rgba(255, 255, 255, 0), #ffffff); }
 
 /* Timeline card: the day, the slider, and what the marks mean. */
 .timeline {
@@ -238,7 +245,7 @@ button.next {
 .choice-list button { text-align: left; padding: 10px 14px; }
 
 .result { font-weight: 600; margin-top: 10px; }
-.result:empty, .feedback:empty, .caption:empty { display: none; }
+.result:empty, .feedback:empty { display: none; }
 .feedback { margin-top: 12px; padding: 10px 12px; border-left: 5px solid var(--accent); background: var(--surface-2); border-radius: 4px; }
 #compare { margin-top: 14px; }
 .takeaway { margin-top: 12px; padding: 12px; border: 2px solid var(--accent); border-radius: 8px; }
@@ -294,9 +301,10 @@ button.next {
   .layout { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; padding: 8px 20px 24px; }
   .globe-panel { display: block; position: sticky; top: 8px; min-width: 0; }
   .globe-frame { position: relative; height: calc(100vh - 430px); min-height: 280px; }
-  .color-row { display: flex; align-items: center; gap: 20px; margin-top: 10px; }
+  .color-row { display: flex; align-items: center; gap: 24px; margin-top: 10px; }
   .overlay-row { flex: none; margin: 0; }
-  .caption { margin: 0; }
+  .color-key { flex: 1; margin: 0; }
+  .wind-key { flex: none; margin: 0; }
   .timeline { margin-top: 12px; padding: 14px 16px 2px; }
   /* Wide screens: both rows of the key sit side by side under one line. */
   .marks-key { display: flex; justify-content: center; gap: 36px; border-top: 1px solid var(--border); }
